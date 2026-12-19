@@ -282,6 +282,21 @@ describe('converter: header variants', () => {
     expect(columns).toBe(2);
     expect(text.split('\n').slice(0, 3)).toEqual(['Harbour Lights', 'Ann Example | Bob Sample | Cat Writer | Dan Author | Eve Composer', 'Key - E | Tempo - 63 | Time - 4/4']);
   });
+  it('two-column PDF: a five-line CCLI footer across the page doesn\'t hide the columns', () => {
+    const items = [{ str: 'Harbour Lights', x: 40, y: 794, w: 80, h: 15 }];
+    for (let k = 0; k < 8; k++) {
+      items.push({ str: 'Left line ' + k, x: 40, y: 720 - k * 22, w: 100, h: 9 });
+      items.push({ str: 'Right line ' + k, x: 310, y: 720 - k * 22, w: 100, h: 9 });
+    }
+    ['CCLI Song # 1234567', '© 2026 Example Music', 'For use solely with the SongSelect Terms of Use. All rights reserved.',
+      'Note: Reproduction of this sheet music requires a CCLI Music Reproduction License.', 'CCLI License # 7654321']
+      .forEach((s, k) => items.push({ str: s, x: 100, y: 230 - k * 10, w: 395, h: 7 }));
+    const { text, columns } = pdfToText([{ width: 595, items }]);
+    expect(columns).toBe(2);
+    const lines = text.split('\n');
+    expect(lines.indexOf('Left line 7')).toBeLessThan(lines.indexOf('Right line 0'));
+    expect(lines.indexOf('Right line 7')).toBeLessThan(lines.indexOf('CCLI Song # 1234567'));
+  });
   it('"Original Key: E" and a lone "4/4" in the header', () => {
     const { conv } = chordPro('Original Key: E\nHarbour Lights\n      4/4\n\nVERSE 1\n5\nRopes on the bollard\n1\nSalt on the wind');
     expect(conv.meta).toMatchObject({ title: 'Harbour Lights', key: 'E', time: '4/4' });

@@ -754,10 +754,14 @@ function pdfToText(pages, measure) {
       } else runs.push({ x: it.x, y: it.y, w: it.w, items: [it] });
     });
     const flat = (rs) => [].concat(...rs.map(r => r.items));
-    // Find a gutter: the x near the middle crossed by the fewest runs
+    // Find a gutter: the x near the middle crossed by the fewest runs. Only runs level with the
+    // right column count, so a header or a long footer (CCLI lines across the page) can't hide it.
     let split = null, best = Infinity;
     for (let x = W * 0.35; x <= W * 0.65; x += 2) {
-      const c = runs.filter(r => r.x < x && r.x + r.w > x).length;
+      const ys = runs.filter(r => r.x >= x).map(r => r.y);
+      if (!ys.length) continue;
+      const top = Math.max(...ys) + lineGap, bot = Math.min(...ys) - lineGap;
+      const c = runs.filter(r => r.y <= top && r.y >= bot && r.x < x && r.x + r.w > x).length;
       if (c < best) { best = c; split = x; }
     }
     const rightCount = runs.filter(r => r.x >= split).length;
